@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#6366f1">
+<title>Budget Smart | مدیریت مالی هوشمند</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --primary: #6366f1; --primary-dark: #4f46e5;
+  --success: #10b981; --danger: #ef4444;
+  --bg: #f1f5f9; --card: #ffffff;
+  --text: #1e293b; --text-light: #64748b;
+  --border: #e2e8f0; --shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+body {
+  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+  background: var(--bg); color: var(--text); direction: rtl;
+  min-height: 100vh; padding-bottom: 80px;
+}
+header {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white; padding: 20px; text-align: center;
+  box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100;
+}
+header h1 { font-size: 1.4rem; font-weight: 700; }
+header p { font-size: 0.85rem; opacity: 0.9; margin-top: 4px; }
+
+.container { padding: 16px; max-width: 600px; margin: 0 auto; }
+
+.card {
+  background: var(--card); border-radius: 16px; padding: 18px;
+  box-shadow: var(--shadow); margin-bottom: 16px;
+}
+.card h2 { font-size: 1rem; color: var(--text-light); margin-bottom: 12px; font-weight: 600; }
+
+.balance-box {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: white; border-radius: 16px; padding: 22px; margin-bottom: 16px;
+  box-shadow: 0 8px 20px rgba(99,102,241,0.3);
+}
+.balance-box .label { font-size: 0.85rem; opacity: 0.9; }
+.balance-box .amount { font-size: 2rem; font-weight: 700; margin-top: 6px; }
+.balance-box .currency { font-size: 0.9rem; opacity: 0.8; }
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.stat-card {
+  background: var(--card); border-radius: 14px; padding: 16px;
+  box-shadow: var(--shadow); text-align: center;
+}
+.stat-card .icon { font-size: 1.8rem; }
+.stat-card .label { font-size: 0.75rem; color: var(--text-light); margin-top: 6px; }
+.stat-card .value { font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
+.stat-card.income .value { color: var(--success); }
+.stat-card.expense .value { color: var(--danger); }
+
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 0.85rem; color: var(--text-light); margin-bottom: 6px; font-weight: 600; }
+.form-group input, .form-group select {
+  width: 100%; padding: 12px 14px; border: 2px solid var(--border);
+  border-radius: 12px; font-size: 1rem; font-family: inherit;
+  background: #f8fafc; color: var(--text); transition: border-color 0.2s;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none; border-color: var(--primary); background: white;
+}
+
+.btn {
+  width: 100%; padding: 14px; border: none; border-radius: 12px;
+  font-size: 1rem; font-weight: 700; font-family: inherit;
+  cursor: pointer; transition: transform 0.1s, opacity 0.2s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--primary); color: white; }
+.btn-success { background: var(--success); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; background: var(--card); padding: 6px; border-radius: 14px; box-shadow: var(--shadow); }
+.tab {
+  flex: 1; padding: 10px; border: none; background: transparent;
+  border-radius: 10px; font-family: inherit; font-weight: 600;
+  font-size: 0.85rem; color: var(--text-light); cursor: pointer;
+}
+.tab.active { background: var(--primary); color: white; }
+
+.transaction {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px; background: var(--card); border-radius: 12px;
+  margin-bottom: 8px; box-shadow: var(--shadow);
+}
+.transaction .icon-box {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0;
+}
+.transaction.income .icon-box { background: #d1fae5; }
+.transaction.expense .icon-box { background: #fee2e2; }
+.transaction .info { flex: 1; min-width: 0; }
+.transaction .info .title { font-weight: 600; font-size: 0.95rem; }
+.transaction .info .cat { font-size: 0.75rem; color: var(--text-light); margin-top: 2px; }
+.transaction .amount { font-weight: 700; font-size: 0.95rem; text-align: left; }
+.transaction.income .amount { color: var(--success); }
+.transaction.expense .amount { color: var(--danger); }
+.transaction .del-btn {
+  background: transparent; border: none; color: var(--danger);
+  font-size: 1.2rem; cursor: pointer; padding: 6px;
+}
+
+.chart-container { position: relative; height: 200px; margin-top: 8px; }
+canvas { max-width: 100%; }
+
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-light); }
+.empty-state .emoji { font-size: 3rem; display: block; margin-bottom: 10px; }
+
+.budget-item { margin-bottom: 14px; }
+.budget-item .header-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.85rem; }
+.budget-item .progress-bar { height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+.budget-item .progress-fill { height: 100%; background: var(--success); border-radius: 5px; transition: width 0.3s; }
+.budget-item .progress-fill.warn { background: #f59e0b; }
+.budget-item .progress-fill.over { background: var(--danger); }
+
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--card); display: flex; box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+  padding: 8px 4px; z-index: 100;
+}
+.bottom-nav button {
+  flex: 1; background: transparent; border: none; padding: 8px 4px;
+  font-family: inherit; font-size: 0.7rem; color: var(--text-light);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer; font-weight: 600;
+}
+.bottom-nav button .ico { font-size: 1.3rem; }
+.bottom-nav button.active { color: var(--primary); }
+
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.25s; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  display: none; align-items: flex-end; z-index: 200;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: white; width: 100%; border-radius: 24px 24px 0 0;
+  padding: 20px; max-height: 90vh; overflow-y: auto;
+  animation: slideUp 0.3s;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal h3 { margin-bottom: 16px; text-align: center; }
+
+@media (min-width: 640px) {
+  .stats-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💎 Budget Smart</h1>
+  <p>مدیریت مالی هوشمند</p>
+</header>
+
+<div class="container">
+
+  <!-- داشبورد -->
+  <div class="section active" id="dashboard">
+    <div class="balance-box">
+      <div class="label">موجودی کل</div>
+      <div class="amount" id="totalBalance">۰ ریال</div>
+      <div class="currency">↕ موجودی = درآمد − هزینه</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card income">
+        <div class="icon">📥</div>
+        <div class="label">درآمد کل</div>
+        <div class="value" id="totalIncome">۰</div>
+      </div>
+      <div class="stat-card expense">
+        <div class="icon">📤</div>
+        <div class="label">هزینه کل</div>
+        <div class="value" id="totalExpense">۰</div>
+      </div>
+      <div class="stat-card">
+        <div class="icon">📊</div>
+        <div class="label">تعداد تراکنش</div>
+        <div class="value" id="totalCount">۰</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📈 نمودار درآمد و هزینه</h2>
+      <div class="chart-container"><canvas id="barChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>🕐 تراکنش‌های اخیر</h2>
+      <div id="recentList"></div>
+    </div>
+  </div>
+
+  <!-- ثبت تراکنش -->
+  <div class="section" id="add">
+    <div class="card">
+      <h2>➕ ثبت تراکنش جدید</h2>
+      <div class="tabs">
+        <button class="tab active" id="tabExpense" onclick="setType('expense')">📤 هزینه</button>
+        <button class="tab" id="tabIncome" onclick="setType('income')">📥 درآمد</button>
+      </div>
+
+      <div class="form-group">
+        <label>عنوان</label>
+        <input type="text" id="txTitle" placeholder="مثلاً خرید نان">
+      </div>
+
+      <div class="form-group">
+        <label>مبلغ (تومان)</label>
+        <input type="number" id="txAmount" placeholder="مثلاً 50000" inputmode="numeric">
+      </div>
+
+      <div class="form-group">
+        <label>دسته‌بندی</label>
+        <select id="txCategory"></select>
+      </div>
+
+      <div class="form-group">
+        <label>تاریخ</label>
+        <input type="date" id="txDate">
+      </div>
+
+      <button class="btn btn-primary" onclick="addTransaction()">ثبت تراکنش ✅</button>
+    </div>
+  </div>
+
+  <!-- بودجه‌بندی -->
+  <div class="section" id="budget">
+    <div class="card">
+      <h2>🎯 بودجه‌بندی ماهانه</h2>
+      <div id="budgetList"></div>
+      <button class="btn btn-outline" onclick="openBudgetModal()">➕ تعیین بودجه برای دسته</button>
+    </div>
+  </div>
+
+  <!-- گزارش -->
+  <div class="section" id="report">
+    <div class="card">
+      <h2>📊 گزارش بر اساس دسته‌بندی</h2>
+      <div id="reportList"></div>
+    </div>
+
+    <div class="card">
+      <h2>📉 نمودار هزینه‌ها بر اساس دسته</h2>
+      <div class="chart-container"><canvas id="pieChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>🗂 مدیریت داده‌ها</h2>
+      <button class="btn btn-outline" onclick="exportData()" style="margin-bottom:10px;">📤 خروجی JSON</button>
+      <button class="btn btn-danger" onclick="clearAll()">🗑 حذف همه داده‌ها</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- منوی پایین -->
+<nav class="bottom-nav">
+  <button class="active" data-tab="dashboard" onclick="switchTab('dashboard', this)">
+    <span class="ico">🏠</span>داشبورد
+  </button>
+  <button data-tab="add" onclick="switchTab('add', this)">
+    <span class="ico">➕</span>ثبت
+  </button>
+  <button data-tab="budget" onclick="switchTab('budget', this)">
+    <span class="ico">🎯</span>بودجه
+  </button>
+  <button data-tab="report" onclick="switchTab('report', this)">
+    <span class="ico">📊</span>گزارش
+  </button>
+</nav>
+
+<!-- مودال بودجه -->
+<div class="modal-overlay" id="budgetModal">
+  <div class="modal">
+    <h3>تعیین بودجه</h3>
+    <div class="form-group">
+      <label>دسته‌بندی</label>
+      <select id="budgetCat"></select>
+    </div>
+    <div class="form-group">
+      <label>مبلغ بودجه (تومان)</label>
+      <input type="number" id="budgetAmount" inputmode="numeric" placeholder="مثلاً 2000000">
+    </div>
+    <button class="btn btn-primary" onclick="saveBudget()" style="margin-bottom:10px;">ذخیره</button>
+    <button class="btn btn-outline" onclick="closeBudgetModal()">انصراف</button>
+  </div>
+</div>
+
+<script>
+// ============ دسته‌بندی‌ها ============
+const EXPENSE_CATS = [
+  {id:'food', name:'🍔 خوراک', color:'#f59e0b'},
+  {id:'transport', name:'🚗 حمل و نقل', color:'#3b82f6'},
+  {id:'shopping', name:'🛍 خرید', color:'#ec4899'},
+  {id:'bills', name:'💡 قبض‌ها', color:'#8b5cf6'},
+  {id:'health', name:'💊 سلامت', color:'#10b981'},
+  {id:'entertain', name:'🎮 سرگرمی', color:'#f97316'},
+  {id:'education', name:'📚 آموزش', color:'#06b6d4'},
+  {id:'other', name:'📦 سایر', color:'#64748b'}
+];
+const INCOME_CATS = [
+  {id:'salary', name:'💼 حقوق', color:'#10b981'},
+  {id:'bonus', name:'🎁 پاداش', color:'#f59e0b'},
+  {id:'freelance', name:'💻 پروژه', color:'#3b82f6'},
+  {id:'invest', name:'📈 سرمایه‌گذاری', color:'#8b5cf6'},
+  {id:'gift', name:'🎀 هدیه', color:'#ec4899'},
+  {id:'other_in', name:'📦 سایر', color:'#64748b'}
+];
+
+// ============ ذخیره‌سازی ============
+let transactions = JSON.parse(localStorage.getItem('bs_tx') || '[]');
+let budgets = JSON.parse(localStorage.getItem('bs_budget') || '{}');
+let currentType = 'expense';
+
+function save() {
+  localStorage.setItem('bs_tx', JSON.stringify(transactions));
+  localStorage.setItem('bs_budget', JSON.stringify(budgets));
+}
+
+// ============ کمک‌کننده‌ها ============
+function fmt(n) {
+  return new Intl.NumberFormat('fa-IR').format(Math.round(n)) + ' تومان';
+}
+function fmtShort(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0)+'K';
+  return Math.round(n).toString();
+}
+
+// ============ نوع تراکنش ============
+function setType(type) {
+  currentType = type;
+  document.getElementById('tabExpense').classList.toggle('active', type==='expense');
+  document.getElementById('tabIncome').classList.toggle('active', type==='income');
+  fillCategories();
+}
+
+function fillCategories() {
+  const sel = document.getElementById('txCategory');
+  const cats = currentType === 'expense' ? EXPENSE_CATS : INCOME_CATS;
+  sel.innerHTML = cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+// ============ افزودن تراکنش ============
+function addTransaction() {
+  const title = document.getElementById('txTitle').value.trim();
+  const amount = parseFloat(document.getElementById('txAmount').value);
+  const category = document.getElementById('txCategory').value;
+  const date = document.getElementById('txDate').value || new Date().toISOString().slice(0,10);
+
+  if (!title || !amount || amount <= 0) {
+    alert('لطفاً عنوان و مبلغ معتبر وارد کن'); return;
+  }
+
+  transactions.push({
+    id: Date.now(), type: currentType, title, amount, category, date
+  });
+  save();
+  document.getElementById('txTitle').value = '';
+  document.getElementById('txAmount').value = '';
+  alert('✅ تراکنش ثبت شد');
+  renderAll();
+  switchTab('dashboard', document.querySelector('[data-tab="dashboard"]'));
+}
+
+// ============ حذف تراکنش ============
+function deleteTx(id) {
+  if (!confirm('حذف شود؟')) return;
+  transactions = transactions.filter(t => t.id !== id);
+  save(); renderAll();
+}
+
+// ============ رندر داشبورد ============
+function renderDashboard() {
+  const income = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expense = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  document.getElementById('totalBalance').textContent = fmt(income - expense);
+  document.getElementById('totalIncome').textContent = fmt(income);
+  document.getElementById('totalExpense').textContent = fmt(expense);
+  document.getElementById('totalCount').textContent = new Intl.NumberFormat('fa-IR').format(transactions.length);
+
+  // آخرین ۵ تراکنش
+  const recent = [...transactions].sort((a,b)=>b.id-a.id).slice(0,5);
+  const container = document.getElementById('recentList');
+  if (!recent.length) {
+    container.innerHTML = '<div class="empty-state"><span class="emoji">📭</span>هنوز تراکنشی ثبت نشده</div>';
+  } else {
+    container.innerHTML = recent.map(t => txHTML(t)).join('');
+  }
+
+  drawBarChart();
+}
+
+function txHTML(t) {
+  const cats = t.type==='expense' ? EXPENSE_CATS : INCOME_CATS;
+  const cat = cats.find(c=>c.id===t.category) || {name:'نامشخص', color:'#64748b'};
+  const sign = t.type==='income' ? '+' : '−';
+  return `<div class="transaction ${t.type}">
+    <div class="icon-box" style="background:${cat.color}22;">${cat.name.split(' ')[0]}</div>
+    <div class="info">
+      <div class="title">${t.title}</div>
+      <div class="cat">${cat.name} · ${t.date}</div>
+    </div>
+    <div class="amount">${sign}${fmt(t.amount)}</div>
+    <button class="del-btn" onclick="deleteTx(${t.id})">✕</button>
+  </div>`;
+}
+
+// ============ نمودار میله‌ای ============
+function drawBarChart() {
+  const canvas = document.getElementById('barChart');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0,0,W,H);
+
+  // داده ۶ ماه اخیر
+  const months = [];
+  const now = new Date();
+  for (let i=5; i>=0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months.push({y:d.getFullYear(), m:d.getMonth()});
+  }
+  const data = months.map(({y,m}) => {
+    const inc = transactions.filter(t=>t.type==='income' && new Date(t.date).getFullYear()===y && new Date(t.date).getMonth()===m).reduce((s,t)=>s+t.amount,0);
+    const exp = transactions.filter(t=>t.type==='expense' && new Date(t.date).getFullYear()===y && new Date(t.date).getMonth()===m).reduce((s,t)=>s+t.amount,0);
+    return {inc, exp, label: new Date(y,m,1).toLocaleDateString('fa-IR',{month:'short'})};
+  });
+
+  const maxVal = Math.max(...data.map(d=>Math.max(d.inc,d.exp)), 1);
+  const padT = 20, padB = 30, padL = 10, padR = 10;
+  const chartW = W - padL - padR, chartH = H - padT - padB;
+  const groupW = chartW / data.length;
+  const barW = groupW * 0.32;
+
+  // خطوط راهنما
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+  for (let i=0; i<=4; i++) {
+    const y = padT + (chartH/4)*i;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+  }
+
+  data.forEach((d,i) => {
+    const gx = padL + i*groupW;
+    const x1 = gx + groupW/2 - barW - 2;
+    const x2 = gx + groupW/2 + 2;
+    const h1 = (d.inc/maxVal)*chartH;
+    const h2 = (d.exp/maxVal)*chartH;
+
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(x1, padT + chartH - h1, barW, h1);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(x2, padT + chartH - h2, barW, h2);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px Vazirmatn, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(d.label, gx + groupW/2, H - 10);
+  });
+}
+
+// ============ بودجه ============
+function renderBudget() {
+  const container = document.getElementById('budgetList');
+  const keys = Object.keys(budgets);
+  if (!keys.length) {
+    container.innerHTML = '<div class="empty-state"><span class="emoji">🎯</span>هنوز بودجه‌ای تعیین نشده</div>';
+    return;
+  }
+  const month = new Date().toISOString().slice(0,7);
+  container.innerHTML = keys.map(catId => {
+    const cat = EXPENSE_CATS.find(c=>c.id===catId);
+    if (!cat) return '';
+    const spent = transactions
+      .filter(t=>t.type==='expense' && t.category===catId && t.date.startsWith(month))
+      .reduce((s,t)=>s+t.amount,0);
+    const budget = budgets[catId];
+    const pct = Math.min(100, (spent/budget)*100);
+    let cls = '';
+    if (pct >= 100) cls = 'over';
+    else if (pct >= 75) cls = 'warn';
+    return `<div class="budget-item">
+      <div class="header-row">
+        <span>${cat.name}</span>
+        <span>${fmt(spent)} / ${fmt(budget)}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${cls}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function openBudgetModal() {
+  const sel = document.getElementById('budgetCat');
+  sel.innerHTML = EXPENSE_CATS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  document.getElementById('budgetModal').classList.add('show');
+}
+function closeBudgetModal() {
+  document.getElementById('budgetModal').classList.remove('show');
+}
+function saveBudget() {
+  const cat = document.getElementById('budgetCat').value;
+  const amt = parseFloat(document.getElementById('budgetAmount').value);
+  if (!amt || amt <= 0) { alert('مبلغ معتبر وارد کن'); return; }
+  budgets[cat] = amt;
+  save();
+  closeBudgetModal();
+  renderAll();
+}
+
+// ============ گزارش ============
+function renderReport() {
+  const container = document.getElementById('reportList');
+  const month = new Date().toISOString().slice(0,7);
+  const monthlyExp = transactions.filter(t=>t.type==='expense' && t.date.startsWith(month));
+  if (!monthlyExp.length) {
+    container.innerHTML = '<div class="empty-state"><span class="emoji">📊</span>این ماه هزینه‌ای نداشتی</div>';
+  } else {
+    const byCat = {};
+    monthlyExp.forEach(t => { byCat[t.category] = (byCat[t.category]||0) + t.amount; });
+    const sorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+    const total = sorted.reduce((s,[,v])=>s+v,0);
+    container.innerHTML = sorted.map(([cid, val]) => {
+      const cat = EXPENSE_CATS.find(c=>c.id===cid) || {name:'نامشخص', color:'#64748b'};
+      const pct = ((val/total)*100).toFixed(1);
+      return `<div class="transaction expense" style="cursor:default;">
+        <div class="icon-box" style="background:${cat.color}22;">${cat.name.split(' ')[0]}</div>
+        <div class="info">
+          <div class="title">${cat.name}</div>
+          <div class="cat">${pct}% از کل هزینه‌ها</div>
+        </div>
+        <div class="amount">${fmt(val)}</div>
+      </div>`;
+    }).join('');
+  }
+  drawPieChart();
+}
+
+function drawPieChart() {
+  const canvas = document.getElementById('pieChart');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0,0,W,H);
+
+  const month = new Date().toISOString().slice(0,7);
+  const byCat = {};
+  transactions.filter(t=>t.type==='expense' && t.date.startsWith(month))
+    .forEach(t => { byCat[t.category] = (byCat[t.category]||0) + t.amount; });
+  const entries = Object.entries(byCat);
+  const total = entries.reduce((s,[,v])=>s+v,0);
+  if (!total) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '14px Vazirmatn';
+    ctx.textAlign = 'center';
+    ctx.fillText('داده‌ای برای نمایش نیست', W/2, H/2);
+    return;
+  }
+  const cx = W/2, cy = H/2, r = Math.min(W,H)/2 - 10;
+  let start = -Math.PI/2;
+  entries.forEach(([cid, val]) => {
+    const cat = EXPENSE_CATS.find(c=>c.id===cid) || {color:'#64748b'};
+    const angle = (val/total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, start + angle);
+    ctx.closePath();
+    ctx.fillStyle = cat.color;
+    ctx.fill();
+    start += angle;
+  });
+  // حفره وسط
+  ctx.beginPath();
+  ctx.arc(cx, cy, r*0.55, 0, Math.PI*2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+}
+
+// ============ خروجی / حذف ============
+function exportData() {
+  const data = {transactions, budgets, exported: new Date().toISOString()};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `budget-smart-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function clearAll() {
+  if (!confirm('همه داده‌ها حذف شود؟ این عمل برگشت‌پذیر نیست.')) return;
+  transactions = []; budgets = {};
+  save(); renderAll();
+}
+
+// ============ ناوبری ============
+function switchTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function renderAll() {
+  renderDashboard();
+  renderBudget();
+  renderReport();
+}
+
+// ============ شروع ============
+function init() {
+  document.getElementById('txDate').value = new Date().toISOString().slice(0,10);
+  fillCategories();
+  renderAll();
+  // به‌روزرسانی نمودار با تغییر اندازه
+  window.addEventListener('resize', () => { drawBarChart(); drawPieChart(); });
+}
+
+// ثبت Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW error:', err));
+  });
+}
+
+init();
+</script>
+</body>
+</html>
